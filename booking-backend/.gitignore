@@ -1,0 +1,8 @@
+.env
+node_modules/
+dist/
+*.log
+uploads/*
+!uploads/study-rooms/
+uploads/study-rooms/*
+!uploads/study-rooms/.gitkeep
