@@ -1,4 +1,4 @@
-import { getMailer } from "../config/mail";
+import { getMailer, smtpConfigured } from "../config/mail";
 
 interface SendMailParams {
   to: string;
@@ -6,7 +6,37 @@ interface SendMailParams {
   html: string;
 }
 
+function mailtrapConfig() {
+  const token = process.env.MAILTRAP_API_TOKEN?.trim();
+  const sender = process.env.MAILTRAP_FROM_EMAIL?.trim();
+  return token && sender ? { token, sender } : undefined;
+}
+
+export function mailConfigured(): boolean {
+  return Boolean(mailtrapConfig()) || smtpConfigured();
+}
+
 export async function sendMail(params: SendMailParams): Promise<void> {
+  const mailtrap = mailtrapConfig();
+  if (mailtrap) {
+    const response = await fetch("https://send.api.mailtrap.io/api/send", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + mailtrap.token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: { email: mailtrap.sender, name: "StudySpace" },
+        to: [{ email: params.to }],
+        subject: params.subject,
+        html: params.html,
+        text: stripHtml(params.html),
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    await response.body?.cancel();
+    if (!response.ok) throw new Error("Mailtrap rejected the email with status " + response.status);
+    return;
+  }
+
   const { transporter, from } = getMailer();
   await transporter.sendMail({ from, to: params.to, subject: params.subject, html: params.html });
 }
@@ -43,7 +73,7 @@ export function otpEmail(params: {
 }): { subject: string; html: string } {
   const action = params.purpose === "password_reset" ? "reset your password" : "verify your email";
   return {
-    subject: `StudySpace verification code: ${params.code}`,
+    subject: params.purpose === "password_reset" ? "StudySpace password reset code" : "StudySpace email verification code",
     html: shell(
       "Your verification code",
       `<p>Hello ${escape(params.name)},</p>

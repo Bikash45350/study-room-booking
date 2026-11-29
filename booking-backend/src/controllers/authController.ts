@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import User, { IUser, UserRole } from "../models/User";
 import { issueOtp, verifyOtp, otpTtlMinutes } from "../services/otpService";
-import { sendMail, otpEmail } from "../services/mailService";
+import { mailConfigured, sendMail, otpEmail } from "../services/mailService";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
@@ -121,22 +121,22 @@ const VERIFY_ERRORS: Record<string, string> = {
 };
 
 export const forgotPassword = async (req: Request, res: Response): Promise<void> => {
+  if (!mailConfigured()) {
+    res.status(503).json({ message: "Password reset email is unavailable right now. Try again later." });
+    return;
+  }
   try {
     const user = await User.findOne({ email: req.body.email });
     if (user) {
       const code = await issueOtp(user.id, "password_reset");
-      const mail = otpEmail({
-        name: user.name,
-        code,
-        purpose: "password_reset",
-        expiresInMinutes: otpTtlMinutes(),
+      const mail = otpEmail({ name: user.name, code, purpose: "password_reset", expiresInMinutes: otpTtlMinutes() });
+      void sendMail({ to: user.email, ...mail }).catch(() => {
+        console.warn("Could not send a StudySpace password reset code.");
       });
-      await sendMail({ to: user.email, ...mail });
     }
-    res.json({ message: "If an account exists for that email, a code has been sent." });
-  } catch (error: unknown) {
-    console.error("forgotPassword error:", error);
-    res.status(500).json({ message: "Failed to send password reset code" });
+    res.json({ message: "If an account exists for that email, you should receive a code." });
+  } catch {
+    res.status(500).json({ message: "Password reset is temporarily unavailable. Try again later." });
   }
 };
 

@@ -11,17 +11,13 @@ interface MailConfig {
   from: string;
 }
 
-function readMailConfig(): MailConfig {
+function readMailConfig(): MailConfig | undefined {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USERNAME;
   const pass = process.env.SMTP_PASSWORD;
   const from = process.env.SMTP_DEFAULT_FROM;
 
-  if (!host || !user || !pass || !from) {
-    throw new Error(
-      "Mail config missing. Set SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD and SMTP_DEFAULT_FROM in .env"
-    );
-  }
+  if (!host || !user || !pass || !from) return;
 
   return {
     host,
@@ -36,9 +32,14 @@ function readMailConfig(): MailConfig {
 
 let cached: { transporter: Transporter; from: string } | null = null;
 
+export function smtpConfigured(): boolean {
+  return Boolean(readMailConfig());
+}
+
 export function getMailer(): { transporter: Transporter; from: string } {
   if (cached) return cached;
   const cfg = readMailConfig();
+  if (!cfg) throw new Error("SMTP is not configured.");
   const transporter = nodemailer.createTransport({
     host: cfg.host,
     port: cfg.port,
