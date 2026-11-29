@@ -56,6 +56,8 @@ export function RegisterPage() {
             {role === "student" && <div className="space-y-2"><Label htmlFor="studentId">Student ID</Label><Input id="studentId" placeholder="Optional" {...form.register("studentId")} /></div>}
             <div className={`space-y-2 ${role === "admin" ? "sm:col-span-2" : ""}`}><Label htmlFor="department">Department</Label><Input id="department" placeholder="Computer Science, Library Services..." {...form.register("department")} /></div>
             <Button type="submit" className="mt-2 bg-indigo-600 hover:bg-indigo-700 sm:col-span-2" disabled={registerUser.isPending}>{registerUser.isPending ? "Creating account..." : "Create account"}</Button>
+            {registerUser.isPending && <p className="text-sm text-muted-foreground sm:col-span-2" role="status">The demo can take about a minute to start after a pause.</p>}
+            {registerUser.error && <p className="text-sm text-destructive sm:col-span-2" role="alert">{registerUser.error.message}</p>}
           </form>
           <p className="mt-6 text-center text-sm text-muted-foreground">Already have an account? <Link to="/login" className="font-medium text-indigo-600 hover:underline">Sign in</Link></p>
         </CardContent>

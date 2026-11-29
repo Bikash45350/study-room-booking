@@ -37,6 +37,8 @@ export function LoginPage() {
               {form.formState.errors.password && <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>}
             </div>
             <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700" disabled={login.isPending}>{login.isPending ? "Signing in..." : "Sign in"}</Button>
+            {login.isPending && <p className="text-sm text-muted-foreground" role="status">The demo can take about a minute to start after a pause.</p>}
+            {login.error && <p className="text-sm text-destructive" role="alert">{login.error.message}</p>}
           </form>
           {import.meta.env.DEV && (
             <div className="mt-5 rounded-xl bg-muted p-3 text-xs text-muted-foreground">

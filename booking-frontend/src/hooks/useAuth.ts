@@ -1,7 +1,9 @@
+import { useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { authApi, type RegisterPayload } from "@/services/authApi"
+import { waitForStudyApi } from "@/services/api"
 import type { User } from "@/types"
 
 export const authKeys = {
@@ -18,33 +20,41 @@ export function useCurrentUser() {
   })
 }
 
+function usePrepareAuth() {
+  useEffect(() => {
+    void waitForStudyApi().catch(() => {})
+  }, [])
+}
+
 export function useLogin() {
+  usePrepareAuth()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   return useMutation({
     mutationFn: authApi.login,
+    networkMode: "always",
     onSuccess: ({ token, user }) => {
       localStorage.setItem("token", token)
       queryClient.setQueryData<User>(authKeys.user(), user)
       toast.success(`Welcome back, ${user.name}!`)
       navigate(user.role === "admin" ? "/admin" : "/dashboard")
     },
-    onError: (error: Error) => toast.error(error.message || "Login failed"),
   })
 }
 
 export function useRegister() {
+  usePrepareAuth()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   return useMutation({
     mutationFn: (payload: RegisterPayload) => authApi.register(payload),
+    networkMode: "always",
     onSuccess: ({ token, user }) => {
       localStorage.setItem("token", token)
       queryClient.setQueryData<User>(authKeys.user(), user)
       toast.success(`Welcome to StudySpace, ${user.name}!`)
       navigate(user.role === "admin" ? "/admin" : "/dashboard")
     },
-    onError: (error: Error) => toast.error(error.message || "Registration failed"),
   })
 }
 
