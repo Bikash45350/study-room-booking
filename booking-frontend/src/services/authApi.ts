@@ -1,4 +1,4 @@
-import api from "./api"
+import api, { API_URL } from "./api"
 import type { AuthResponse, User, UserRole } from "@/types"
 
 export interface RegisterPayload {
@@ -11,12 +11,49 @@ export interface RegisterPayload {
   department?: string
 }
 
+async function waitForStudyApi() {
+  if (!import.meta.env.PROD || !API_URL.startsWith("https://")) return
+
+  const healthUrl = API_URL.replace(/\/$/, "") + "/health"
+  const controller = new AbortController()
+  const deadline = Date.now() + 65000
+  const timeout = setTimeout(() => controller.abort(), 65000)
+
+  try {
+    while (!controller.signal.aborted && Date.now() < deadline) {
+      // A public GET can wake the API before we send any account information.
+      const response = await fetch(healthUrl, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal,
+      }).catch(() => null)
+
+      if (response?.ok) {
+        const health = await response.json().catch(() => null)
+        if (health?.status === "ok") return
+      }
+
+      const remaining = deadline - Date.now()
+      if (remaining > 0 && !controller.signal.aborted) {
+        await new Promise((resolve) => setTimeout(resolve, Math.min(1500, remaining)))
+      }
+    }
+  } finally {
+    clearTimeout(timeout)
+  }
+
+  throw new Error("StudySpace is taking longer to start. Give it a moment, then try again.")
+}
+
 export const authApi = {
   async login(payload: { email: string; password: string }): Promise<AuthResponse> {
+    await waitForStudyApi()
     const { data } = await api.post<{ data: AuthResponse }>("/auth/login", payload)
     return data.data
   },
   async register(payload: RegisterPayload): Promise<AuthResponse> {
+    await waitForStudyApi()
     const { data } = await api.post<{ data: AuthResponse }>("/auth/register", payload)
     return data.data
   },
