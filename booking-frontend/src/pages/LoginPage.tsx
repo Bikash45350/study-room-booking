@@ -38,10 +38,12 @@ export function LoginPage() {
             </div>
             <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700" disabled={login.isPending}>{login.isPending ? "Signing in..." : "Sign in"}</Button>
           </form>
-          <div className="mt-5 rounded-xl bg-muted p-3 text-xs text-muted-foreground">
-            Demo student: <strong>methebikashstudent@studyspace.test</strong> / student123<br />
-            Demo admin: <strong>methebikashadmin@studyspace.test</strong> / admin123
-          </div>
+          {import.meta.env.DEV && (
+            <div className="mt-5 rounded-xl bg-muted p-3 text-xs text-muted-foreground">
+              Demo student: <strong>methebikashstudent@studyspace.test</strong> / student123<br />
+              Demo admin: <strong>methebikashadmin@studyspace.test</strong> / admin123
+            </div>
+          )}
           <p className="mt-6 text-center text-sm text-muted-foreground">New to StudySpace? <Link to="/register" className="font-medium text-indigo-600 hover:underline">Create an account</Link></p>
         </CardContent>
       </Card>
