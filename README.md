@@ -160,4 +160,4 @@ Check **My Bookings** for both accounts. Each student should have one new bookin
 
 ## Security note
 
-The generated project excludes the original `.env` and `.git` directories. Never commit real database credentials, SMTP passwords, or JWT secrets.
+Use `.env.example` as a template. Keep your `.env` file and any real credentials out of Git.
