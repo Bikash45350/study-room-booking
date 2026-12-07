@@ -143,6 +143,21 @@ VITE_API_URL=http://localhost:4001/api
 - Administrators may confirm or cancel reservations for rooms they manage.
 - Scheduled jobs mark finished confirmed bookings as completed and expired pending requests as cancelled.
 
+## Verify overlapping bookings locally
+
+Start the app with a local MongoDB database. Use two student accounts, two available rooms, and a future date with no existing reservations for those rooms or students during the test window. Choose free rooms so the check does not require payment.
+
+Send the requests below to `POST /api/bookings` in order, using the bearer token of the student making each request. For each JSON body, set `room` to the room ID, `startTime` and `endTime` to ISO 8601 timestamps, `attendees` to `1`, `purpose` to `Study session`, and `paymentMethod` to `cod`. Leave Student A’s first booking pending.
+
+| Step | Request | Expected result |
+| --- | --- | --- |
+| 1 | Student A books Room A from 10:00 to 11:00. | `201 Created`. The booking is pending. |
+| 2 | Student B requests Room A from 10:30 to 11:30. | `409 Conflict`. `This room is already reserved for the selected time` |
+| 3 | Student A requests Room B from 10:30 to 11:30. | `409 Conflict`. `You already have another booking during this time` |
+| 4 | Student B books Room A from 11:00 to 12:00. | `201 Created`. Adjacent bookings do not overlap. |
+
+Check **My Bookings** for both accounts. Each student should have one new booking. The two rejected requests should not appear.
+
 ## Security note
 
 The generated project excludes the original `.env` and `.git` directories. Never commit real database credentials, SMTP passwords, or JWT secrets.
