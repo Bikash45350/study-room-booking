@@ -7,3 +7,8 @@ dist/
 *.log
 booking-backend/uploads/study-rooms/*
 !booking-backend/uploads/study-rooms/.gitkeep
+/Unnecesssary/
+/output/
+/tmp/
+/create_studyspace_report.py
+/create_tu_lab_report.py
